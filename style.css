@@ -129,3 +129,48 @@ body {
   touch-action: manipulation;
   cursor: pointer;
 }
+
+.col-selector-bar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.col-pill {
+  background: #131a2b;
+  color: #e8ecf8;
+  border: 1px solid #1b2540;
+  border-radius: 8px;
+  padding: 10px 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.col-pill.selected {
+  background: #1b2540;
+  border-color: #ef4444;
+  color: #ef4444;
+  box-shadow: 0 0 0 1px #ef4444;
+}
+
+.drop-btn {
+  background: #ef4444;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.drop-btn:disabled {
+  background: #131a2b;
+  color: #7d89a8;
+  cursor: not-allowed;
+}
