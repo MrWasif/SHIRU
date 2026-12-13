@@ -174,3 +174,12 @@ body {
   color: #7d89a8;
   cursor: not-allowed;
 }
+
+.creator-note {
+  margin-top: 2px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #fbbf24;
+  letter-spacing: 0.3px;
+}
