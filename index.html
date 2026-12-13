@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHIRU — Connect Four AI</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="title-group">
+        <h1>SHIRU</h1>
+        <span class="subtitle">Adversarial Search &amp; Heuristic Evaluation</span>
+      </div>
+      <div class="controls">
+        <label for="heuristicSelect">Heuristic:</label>
+        <select id="heuristicSelect">
+          <option value="positional" selected>positional</option>
+          <option value="center_control">center_control</option>
+          <option value="defensive">defensive</option>
+          <option value="offensive">offensive</option>
+        </select>
+        <button id="newGameBtn" type="button">New Game</button>
+      </div>
+    </header>
+
+    <div id="statusBar" class="status-bar">Your Turn (Player 1)</div>
+
+    <main class="board-wrap">
+      <div id="boardGrid" class="board-grid" aria-label="SHIRU Connect Four Board"></div>
+      <div class="col-labels">
+        <span>Col 0</span><span>Col 1</span><span>Col 2</span><span>Col 3</span>
+        <span>Col 4</span><span>Col 5</span><span>Col 6</span>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
