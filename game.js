@@ -31,6 +31,8 @@ const statusBadge = document.getElementById("statusBadge");
 const scoreBar = document.getElementById("scoreBar");
 const newGameBtn = document.getElementById("newGameBtn");
 const chips = document.querySelectorAll(".chip");
+const colPills = document.querySelectorAll(".col-pill");
+const dropSelectedBtn = document.getElementById("dropSelectedBtn");
 
 let board = [];
 let currentHeuristic = "positional";
@@ -38,6 +40,7 @@ let score = { [HUMAN]: 0, [AI]: 0, draw: 0 };
 let starter = HUMAN;
 let turn = HUMAN;
 let hoverCol = null;
+let selectedCol = null;
 let busy = false;
 let gameOver = false;
 let winLine = null;
@@ -176,6 +179,30 @@ function bestMove(b, heur) {
   return topCols[Math.floor(Math.random() * topCols.length)];
 }
 
+function canHumanAct() {
+  return !busy && !gameOver && turn === HUMAN;
+}
+
+function syncColUI() {
+  if (!canHumanAct()) {
+    selectedCol = null;
+  }
+  colPills.forEach((pill) => {
+    const c = Number(pill.dataset.col);
+    const isFull = board[0] && board[0][c] !== EMPTY;
+    pill.disabled = !canHumanAct() || isFull;
+    pill.classList.toggle("selected", selectedCol === c && !pill.disabled);
+  });
+
+  if (selectedCol !== null && board[0] && board[0][selectedCol] === EMPTY && canHumanAct()) {
+    dropSelectedBtn.disabled = false;
+    dropSelectedBtn.textContent = `Drop Col ${selectedCol}`;
+  } else {
+    dropSelectedBtn.disabled = true;
+    dropSelectedBtn.textContent = "Drop";
+  }
+}
+
 function cx(c) {
   return PAD + c * CELL + CELL / 2;
 }
@@ -233,7 +260,7 @@ function drawDisc(x, y, player) {
 }
 
 function drawGhost(c) {
-  if (c === null || busy || gameOver || turn !== HUMAN || board[0][c] !== EMPTY) return;
+  if (c === null || !canHumanAct() || board[0][c] !== EMPTY) return;
   const x = cx(c);
   const y = TOP / 2;
   const base = COLORS_CFG[HUMAN].base;
@@ -265,7 +292,8 @@ function render() {
   ctx.fillStyle = "#0b0f1a";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  drawGhost(hoverCol);
+  const indicatorCol = canHumanAct() ? (selectedCol !== null ? selectedCol : hoverCol) : null;
+  drawGhost(indicatorCol);
 
   const bx = PAD - 10;
   const by = TOP - 6;
@@ -283,6 +311,12 @@ function render() {
   roundRectPath(bx + 3, by + 3, bw - 6, bh - 6, 28);
   ctx.fillStyle = "#2748c9";
   ctx.fill();
+
+  if (indicatorCol !== null && board[0][indicatorCol] === EMPTY) {
+    roundRectPath(PAD + indicatorCol * CELL + 2, by + 3, CELL - 4, bh - 6, 22);
+    ctx.fillStyle = "rgba(239, 68, 68, 0.14)";
+    ctx.fill();
+  }
 
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
@@ -313,11 +347,13 @@ function render() {
   }
 
   for (let c = 0; c < COLS; c++) {
-    ctx.fillStyle = hoverCol === c && !busy && !gameOver && turn === HUMAN ? "#e8ecf8" : "#7d89a8";
-    ctx.font = "13px -apple-system, sans-serif";
+    const active = indicatorCol === c;
+    ctx.fillStyle = active ? "#ef4444" : "#7d89a8";
+    ctx.font = active ? "bold 14px -apple-system, sans-serif" : "13px -apple-system, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(`Col ${c}`, cx(c), TOP + ROWS * CELL + 28);
+    const labelText = active ? `▼ ${c}` : `Col ${c}`;
+    ctx.fillText(labelText, cx(c), TOP + ROWS * CELL + 28);
   }
 
   if (winLine) {
@@ -354,6 +390,7 @@ function setStatus(text, color = "#e8ecf8") {
 
 function animateDrop(r, c, player, onDone) {
   busy = true;
+  syncColUI();
   const targetY = cy(r);
   animDisc = {
     row: r,
@@ -396,9 +433,11 @@ function afterMove(player) {
   const win = findWinner(board);
   if (win) {
     gameOver = true;
+    selectedCol = null;
     winLine = win;
     score[player] += 1;
     updateScore();
+    syncColUI();
     if (player === HUMAN) {
       setStatus("🎉 You win!", COLORS_CFG[HUMAN].base);
     } else {
@@ -410,8 +449,10 @@ function afterMove(player) {
 
   if (validMoves(board).length === 0) {
     gameOver = true;
+    selectedCol = null;
     score.draw += 1;
     updateScore();
+    syncColUI();
     setStatus("● It's a draw", "#7d89a8");
     render();
     return;
@@ -419,9 +460,11 @@ function afterMove(player) {
 
   turn = player === HUMAN ? AI : HUMAN;
   if (turn === AI) {
+    selectedCol = null;
     aiTurn();
   } else {
     setStatus("● Your turn", COLORS_CFG[HUMAN].base);
+    syncColUI();
     render();
   }
 }
@@ -431,11 +474,16 @@ function playMove(c, player) {
   if (r === null) return;
   board[r][c] = player;
   hoverCol = null;
+  if (player === HUMAN) {
+    selectedCol = null;
+  }
+  syncColUI();
   animateDrop(r, c, player, () => afterMove(player));
 }
 
 function aiTurn() {
   busy = true;
+  syncColUI();
   setStatus(`● AI (${currentHeuristic}) thinking…`, COLORS_CFG[AI].base);
   render();
   setTimeout(() => {
@@ -451,12 +499,14 @@ function newGame(first = false) {
   gameOver = false;
   busy = false;
   hoverCol = null;
+  selectedCol = null;
   board = createBoard();
   if (!first) {
     starter = starter === HUMAN ? AI : HUMAN;
   }
   turn = starter;
   updateScore();
+  syncColUI();
   if (turn === HUMAN) {
     setStatus("● Your turn", COLORS_CFG[HUMAN].base);
     render();
@@ -475,7 +525,8 @@ function getCanvasCol(clientX) {
 }
 
 canvas.addEventListener("pointermove", (e) => {
-  if (busy || gameOver || turn !== HUMAN) {
+  if (e.pointerType === "touch") return;
+  if (!canHumanAct()) {
     hoverCol = null;
     render();
     return;
@@ -484,16 +535,45 @@ canvas.addEventListener("pointermove", (e) => {
   render();
 });
 
-canvas.addEventListener("pointerleave", () => {
+canvas.addEventListener("pointerleave", (e) => {
+  if (e.pointerType === "touch") return;
   hoverCol = null;
   render();
 });
 
 canvas.addEventListener("click", (e) => {
-  if (busy || gameOver || turn !== HUMAN) return;
+  if (!canHumanAct()) return;
   const c = getCanvasCol(e.clientX);
   if (c === null || board[0][c] !== EMPTY) return;
-  playMove(c, HUMAN);
+
+  if (selectedCol === c) {
+    playMove(c, HUMAN);
+  } else {
+    selectedCol = c;
+    syncColUI();
+    render();
+  }
+});
+
+colPills.forEach((pill) => {
+  pill.addEventListener("click", () => {
+    if (!canHumanAct()) return;
+    const c = Number(pill.dataset.col);
+    if (board[0][c] !== EMPTY) return;
+
+    if (selectedCol === c) {
+      playMove(c, HUMAN);
+    } else {
+      selectedCol = c;
+      syncColUI();
+      render();
+    }
+  });
+});
+
+dropSelectedBtn.addEventListener("click", () => {
+  if (!canHumanAct() || selectedCol === null || board[0][selectedCol] !== EMPTY) return;
+  playMove(selectedCol, HUMAN);
 });
 
 chips.forEach((chip) => {
